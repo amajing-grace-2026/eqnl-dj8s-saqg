@@ -1,0 +1,19 @@
+{
+  "id": "./?app=amajing-studio-cerita",
+  "name": "Amajing Studio Cerita",
+  "short_name": "Studio Cerita",
+  "description": "Ubah ide cerita menjadi prompt lengkap untuk Google Flow, Google Vids, dan komik. Gratis, tanpa API. Dari Amajing Labs.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14161c",
+  "theme_color": "#14161c",
+  "categories": ["productivity", "entertainment", "utilities"],
+  "icons": [
+    { "src": "./brand/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./brand/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./brand/ikon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./brand/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

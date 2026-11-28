@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1f5c"/><stop offset="1" stop-color="#0d1020"/></linearGradient>
+    <linearGradient id="au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F5B83D"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- papan klapper -->
+  <g transform="rotate(-8 256 300)">
+    <rect x="104" y="196" width="304" height="40" rx="8" fill="#ffffff"/>
+    <path d="M140 196l30 40M200 196l30 40M260 196l30 40M320 196l30 40" stroke="#2a1f5c" stroke-width="18"/>
+  </g>
+  <rect x="104" y="246" width="304" height="176" rx="22" fill="url(#au)"/>
+  <!-- balon kata -->
+  <path d="M206 286h100a30 30 0 0 1 30 30v26a30 30 0 0 1-30 30h-48l-30 26v-26h-22a30 30 0 0 1-30-30v-26a30 30 0 0 1 30-30z" fill="#2a1f5c"/>
+  <circle cx="222" cy="329" r="10" fill="#FFE08A"/><circle cx="256" cy="329" r="10" fill="#FFE08A"/><circle cx="290" cy="329" r="10" fill="#FFE08A"/>
+</svg>

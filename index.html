@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14161c">
+<meta name="description" content="Ubah ide cerita menjadi prompt lengkap untuk Google Flow, Google Vids, dan komik: tokoh, lokasi, adegan, kamera, dialog, suara. Gratis, tanpa API.">
+<title>Amajing Studio Cerita</title>
+<link rel="icon" href="brand/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><img src="brand/ikon.svg" alt="" width="30" height="30"><div><b>Studio Cerita</b><span class="muted small">Naskah → prompt Flow, Vids &amp; Komik</span></div></div>
+  <div class="row">
+    <select id="projSel" aria-label="Pilih proyek"></select>
+    <button class="btn ghost sm" id="projMenuBtn" aria-haspopup="true" title="Menu proyek">⋯</button>
+  </div>
+</header>
+<div class="menu" id="projMenu" hidden>
+  <button data-act="new-video">🎬 Proyek baru: Drama video</button>
+  <button data-act="new-komik">📖 Proyek baru: Komik</button>
+  <button data-act="dup">📄 Duplikat proyek ini</button>
+  <button data-act="sample">✨ Muat contoh lengkap</button>
+  <button data-act="del" class="danger">🗑️ Hapus proyek ini</button>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button data-tab="ide" class="on">① Ide</button>
+  <button data-tab="ai">② Prompt AI</button>
+  <button data-tab="edit">③ Cerita</button>
+  <button data-tab="hasil">④ Hasil Prompt</button>
+  <button data-tab="susun" data-komik>⑤ Susun Komik</button>
+  <button data-tab="ekspor">Simpan</button>
+</nav>
+
+<main>
+  <!-- ① IDE -->
+  <section id="tab-ide" class="tab on">
+    <div class="card">
+      <div class="seg" id="modeSeg">
+        <button data-mode="video">🎬 Drama video<small>Google Flow + Vids</small></button>
+        <button data-mode="komik">📖 Komik<small>Gambar panel + balon kata</small></button>
+      </div>
+      <label>Ide cerita (bebas, bahasa Indonesia)
+        <textarea id="b-ide" rows="5" placeholder="Contoh: Seorang penjual bakso keliling di Malang ternyata pewaris tunggal perusahaan besar. Ibunya yang hilang 20 tahun lalu ternyata…"></textarea>
+      </label>
+      <div class="grid2">
+        <label>Genre<select id="b-genre"></select></label>
+        <label>Gaya visual<select id="b-gaya"></select></label>
+      </div>
+      <label id="gayaCustomWrap" hidden>Tulis gaya visual sendiri (bahasa Inggris)<input id="b-gayaCustom" placeholder="e.g. 1990s Indonesian TV drama look, warm VHS colors"></label>
+      <div class="grid2">
+        <label>Rasio layar<select id="b-rasio"></select></label>
+        <label>Bahasa dialog<select id="b-bahasa"></select></label>
+      </div>
+      <div class="grid3">
+        <label>Jumlah episode<input id="b-jumlahEpisode" type="number" min="1" max="60"></label>
+        <label data-video>Adegan / episode<input id="b-adeganPerEpisode" type="number" min="1" max="40"></label>
+        <label data-video>Durasi per klip<select id="b-durasiKlip"><option value="4">4 detik</option><option value="6">6 detik</option><option value="8">8 detik</option><option value="10">10 detik</option></select></label>
+        <label data-komik>Halaman / episode<input id="b-halamanPerEpisode" type="number" min="1" max="40"></label>
+        <label data-komik>Panel / halaman<input id="b-panelPerHalaman" type="number" min="1" max="9"></label>
+      </div>
+      <div class="grid2" data-komik>
+        <label>Format komik<select id="b-formatKomik"><option value="halaman">Halaman (cetak / PDF)</option><option value="webtoon">Webtoon (scroll vertikal)</option></select></label>
+        <label>Teks balon<select id="b-teksDiGambar"><option value="false">Ditambahkan di aplikasi ini (lebih rapi)</option><option value="true">Digambar langsung oleh AI</option></select></label>
+      </div>
+      <label>Target penonton<input id="b-penonton"></label>
+      <label>Nada / suasana (opsional)<input id="b-nada" placeholder="mis. haru, penuh twist, sedikit lucu"></label>
+      <label>Lokasi yang diinginkan (opsional)<input id="b-lokasiAwal" placeholder="mis. kampung di Malang, kantor modern di Jakarta"></label>
+      <label>Catatan tambahan (opsional)<textarea id="b-catatan" rows="2" placeholder="mis. tanpa adegan kekerasan, akhir bahagia di episode terakhir"></textarea></label>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h3>Tokoh yang sudah Anda punya <span class="muted small">(opsional)</span></h3><button class="btn ghost sm" id="addTokohAwal">+ Tokoh</button></div>
+      <p class="muted small">Punya gambar tokoh sendiri? Centang "punya gambar", lalu saat menempel prompt di Gemini, lampirkan gambarnya juga. Gemini akan mendeskripsikan tokoh persis seperti gambar.</p>
+      <div id="tokohAwalList"></div>
+    </div>
+    <button class="btn primary block" data-go="ai">Lanjut: buat prompt untuk Gemini →</button>
+  </section>
+
+  <!-- ② PROMPT AI -->
+  <section id="tab-ai" class="tab">
+    <div class="card info">
+      <b>Cara kerja (gratis, tanpa API):</b>
+      <ol class="small">
+        <li>Salin prompt di bawah → buka <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a> (akun Google gratis) → tempel &amp; kirim.</li>
+        <li>Salin <b>seluruh</b> jawaban Gemini → tempel di kotak "Jawaban Gemini" → tekan <b>Proses</b>.</li>
+        <li>Ulangi untuk setiap episode. Semua prompt Flow / Vids / Komik dibuat otomatis di tab ④.</li>
+      </ol>
+      <p class="muted small">Tip: pilih model Gemini "Thinking"/"Pro" bila tersedia — hasil lebih detail. Jika jawaban terpotong, tekan "Salin: minta lanjutkan", lalu tempel sambungannya di kotak yang sama (di bawah bagian pertama).</p>
+    </div>
+
+    <div class="card step">
+      <div class="row between"><h3>Langkah 1 — Story bible</h3><span class="pill" id="bibleStatus">belum</span></div>
+      <p class="muted small">Judul, gaya visual, semua tokoh (kunci visual + suara), lokasi, alur, daftar episode.</p>
+      <details><summary>Lihat prompt</summary><pre class="out" id="promptBible"></pre></details>
+      <div class="row wrap">
+        <button class="btn primary" data-copy="promptBible">📋 Salin prompt 1</button>
+        <a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Buka Gemini ↗</a>
+      </div>
+    </div>
+
+    <div class="card step" id="epSteps"></div>
+
+    <div class="card">
+      <h3>Jawaban Gemini</h3>
+      <textarea id="answer" rows="8" placeholder="Tempel seluruh jawaban Gemini di sini (bible atau episode — aplikasi mengenali otomatis)"></textarea>
+      <div class="row wrap">
+        <button class="btn primary" id="processBtn">⚙️ Proses</button>
+        <button class="btn ghost" id="copyContinue">📋 Salin: minta lanjutkan</button>
+        <button class="btn ghost" id="clearAnswer">Kosongkan</button>
+      </div>
+      <div id="answerMsg" class="msg" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Tidak mau pakai AI?</h3>
+      <p class="muted small">Isi semuanya sendiri di tab ③ Cerita. Aplikasi tetap menyusun prompt lengkap dari isian Anda.</p>
+      <button class="btn ghost" id="manualBtn">✍️ Mulai isi manual</button>
+    </div>
+  </section>
+
+  <!-- ③ CERITA (editor) -->
+  <section id="tab-edit" class="tab">
+    <div id="editEmpty" class="card empty">Belum ada cerita. Proses jawaban Gemini di tab ② atau tekan "Mulai isi manual".</div>
+    <div id="editor"></div>
+  </section>
+
+  <!-- ④ HASIL -->
+  <section id="tab-hasil" class="tab">
+    <div id="hasilEmpty" class="card empty">Belum ada cerita. Selesaikan langkah 1 di tab ② dulu.</div>
+    <div id="hasilWrap" hidden>
+      <div class="chips" id="hasilChips"></div>
+      <div class="row wrap" id="epPickWrap"><label class="inline">Episode <select id="epPick"></select></label><button class="btn ghost sm" id="copyEpAll">📋 Salin semua di episode ini</button></div>
+      <div id="hasilOut"></div>
+    </div>
+  </section>
+
+  <!-- ⑤ SUSUN KOMIK -->
+  <section id="tab-susun" class="tab">
+    <div id="susunEmpty" class="card empty">Belum ada halaman komik. Proses detail episode (mode komik) dulu.</div>
+    <div id="susunWrap" hidden>
+      <div class="card">
+        <div class="grid2">
+          <label>Episode<select id="cEp"></select></label>
+          <label>Halaman<select id="cPage"></select></label>
+        </div>
+        <p class="muted small">Unggah gambar tiap panel (hasil dari Flow/Gemini). Balon kata dibuat otomatis dari naskah — <b>seret balon</b> untuk memindahkan, ketuk dua kali untuk mengubah teks.</p>
+        <div id="cPanels" class="cpanels"></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="cCanvas"></canvas></div>
+      <div class="row wrap">
+        <button class="btn primary" id="cDownload">⬇️ Unduh halaman (PNG)</button>
+        <label class="inline small"><input type="checkbox" id="cBorder" checked> Garis panel tebal</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMPAN -->
+  <section id="tab-ekspor" class="tab">
+    <div class="card">
+      <h3>Simpan &amp; bagikan</h3>
+      <p class="muted small">Proyek tersimpan otomatis di browser ini. Unduh cadangan agar aman / pindah perangkat.</p>
+      <div class="row wrap">
+        <button class="btn primary" id="dlTxt">⬇️ Semua prompt (.txt)</button>
+        <button class="btn ghost" id="dlJson">⬇️ Cadangan proyek (.json)</button>
+        <label class="btn ghost">⬆️ Buka cadangan<input type="file" id="upJson" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Panduan singkat agar hasil memuaskan</h3>
+      <ul class="small guide">
+        <li><b>Konsistensi tokoh</b> datang dari gambar referensi. Buat lembar karakter dulu, simpan, dan lampirkan di <i>setiap</i> adegan/panel.</li>
+        <li><b>Kunci visual</b> tiap tokoh ditempel otomatis di semua prompt. Jangan ubah di tengah produksi — kalau diubah, buat ulang gambar referensinya.</li>
+        <li><b>Satu klip = satu aksi sederhana.</b> AI video kesulitan dengan perkelahian rumit, kerumunan, dan tangan memegang benda kecil.</li>
+        <li><b>Dialog pendek.</b> ±2,5 kata per detik. Aplikasi memberi tanda ⚠️ bila dialog kepanjangan.</li>
+        <li><b>Kuota gratis terbatas.</b> Flow dan Vids memberi kuota gratis per bulan / per hari. Uji 1 variasi dulu sebelum generate banyak.</li>
+        <li><b>Suara tokoh berubah-ubah?</b> Gunakan deskripsi suara yang sama (sudah otomatis), atau ganti audio dialog dengan voice-over Google Vids.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<footer class="foot">
+  Dibuat oleh<img class="logo-inline" src="brand/logo-kecil-gelap.svg" alt="Amajing Labs">
+  <span class="dot">·</span>
+  <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">💬 Kirim masukan</a>
+  <span class="dot">·</span>
+  <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Traktir kopi</a>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/prompts.js"></script>
+<script src="js/gen.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
