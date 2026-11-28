@@ -255,12 +255,15 @@
       const base = 'episode.' + ei;
       let inner = `<div class="row between"><span class="muted small">Episode ${ep.no}</span><button class="btn ghost sm danger" data-del="episode" data-idx="${ei}">Hapus episode</button></div>` + fields(ep, 'episode', base);
       if (!k) {
+        inner += `<div class="vidsbox"><div class="row between"><div><b>🎞️ Semua untuk Google Vids — Episode ${ep.no}</b><div class="muted small">Help me create + semua scene (visual, naskah, suara, musik) dalam sekali salin.</div></div><button class="btn primary sm" data-vidsall="${ei}">📋 Salin semua</button></div></div>`;
         inner += '<h4>Adegan</h4>' + ep.adegan.map((a, ai) => {
           const p2 = base + '.adegan.' + ai;
           const w = SC.gen.dialogWarn(P, a);
           return `<div class="item">${itemHead('Adegan ' + a.no, base + '.adegan', ai)}${w ? `<div class="msg warn small">⚠️ ${esc(w)}</div>` : ''}${fields(a, 'adegan', p2)}
             <div class="sub"><b class="small">Dialog</b>${a.dialog.map((d, di) => `<div class="item">${itemHead('Baris ' + (di + 1), p2 + '.dialog', di)}${fields(d, 'dialog', p2 + '.dialog.' + di)}</div>`).join('')}
-            <button class="btn ghost sm" data-add="${p2}.dialog" style="margin-top:8px">+ Dialog</button></div></div>`;
+            <button class="btn ghost sm" data-add="${p2}.dialog" style="margin-top:8px">+ Dialog</button></div>
+            <div class="vidsbox"><div class="row between"><b>🎞️ Untuk Google Vids</b><button class="btn primary sm" data-vids="${ei}.${ai}">📋 Salin</button></div>
+            <pre class="out" data-vidspre="${ei}.${ai}">${esc(SC.gen.vidsScene(P, a).teks)}</pre></div></div>`;
         }).join('') + `<button class="btn ghost sm" data-add="${base}.adegan" style="margin-top:10px">+ Adegan</button>`;
       } else {
         inner += '<h4>Halaman</h4>' + ep.halaman.map((hl, hi) => {
@@ -296,6 +299,8 @@
     }
     save();
     if (k === 'judul' && path === '') renderProjSel();
+    const m = /^episode\.(\d+)\.adegan\.(\d+)/.exec(path);
+    if (m) { const pre = editor.querySelector(`[data-vidspre="${m[1]}.${m[2]}"]`); if (pre) pre.textContent = SC.gen.vidsScene(P, P.cerita.episode[+m[1]].adegan[+m[2]]).teks; }
   });
   editor.addEventListener('change', async (e) => {
     const i = e.target.dataset.timg; if (i == null) return;
@@ -303,6 +308,10 @@
     P.cerita.tokoh[+i].gambar = await shrink(f, 256); save(); renderEditor();
   });
   editor.addEventListener('click', (e) => {
+    const vb = e.target.closest('[data-vids]');
+    if (vb) { const [ei, ai] = vb.dataset.vids.split('.').map(Number); copy(SC.gen.vidsScene(P, P.cerita.episode[ei].adegan[ai]).teks); return; }
+    const va = e.target.closest('[data-vidsall]');
+    if (va) { copy(SC.gen.vidsAll(P, P.cerita.episode[+va.dataset.vidsall])); return; }
     const add = e.target.closest('[data-add]');
     const del = e.target.closest('[data-del]');
     if (add) {

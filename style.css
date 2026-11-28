@@ -144,3 +144,8 @@ details > summary { cursor: pointer; color: var(--blue); font-size: 13px; margin
 .foot a:hover { color: var(--text); }
 .logo-inline { height: 16px; vertical-align: -3px; margin: 0 4px; }
 .dot { margin: 0 6px; opacity: .6; }
+
+/* kotak Google Vids di editor */
+.vidsbox { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(76,208,138,.45); border-radius: 12px; background: rgba(76,208,138,.06); }
+.vidsbox b { color: var(--green); font-size: 14px; }
+.vidsbox pre.out { max-height: 220px; }

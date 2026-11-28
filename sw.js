@@ -1,5 +1,5 @@
 // Amajing Studio Cerita service worker — ganti CACHE_NAME setiap rilis
-const CACHE_NAME = 'studio-cerita-v1';
+const CACHE_NAME = 'studio-cerita-v2';
 const SHELL = [
   './', './index.html', './style.css', './manifest.json',
   './js/data.js', './js/prompts.js', './js/gen.js', './js/sample.js', './js/composer.js', './js/app.js',

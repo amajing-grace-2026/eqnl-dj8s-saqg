@@ -81,10 +81,10 @@ Aspect ratio ${SC.ratioOf(p.brief).en}. Wide angle, deep focus, richly detailed.
       L.push('CHARACTERS (must look exactly like their reference images):');
       chars.forEach((t) => L.push('- ' + G.charLine(t)));
     }
-    L.push(`ACTION: ${dot(a.aksi)}`);
-    if (a.ekspresi) L.push(`PERFORMANCE: ${dot(a.ekspresi)}`);
+    L.push(`ACTION: ${dot(G.names(p, a.aksi))}`);
+    if (a.ekspresi) L.push(`PERFORMANCE: ${dot(G.names(p, a.ekspresi))}`);
     const cam = join([k.shot, k.gerak, k.sudut, k.lensa], ', ');
-    if (cam) L.push(`CAMERA: ${dot(cam)}`);
+    if (cam) L.push(`CAMERA: ${dot(G.names(p, cam))}`);
     const dl = (a.dialog || []).filter((d) => clean(d.teks));
     if (dl.length) {
       L.push(`DIALOGUE (spoken aloud in ${SC.langOf(b).label}, lip-synced):`);
@@ -104,7 +104,7 @@ Aspect ratio ${SC.ratioOf(p.brief).en}. Wide angle, deep focus, richly detailed.
   G.framePrompt = (p, a, which) => {
     const lok = G.lokasi(p, a.lokasi_id);
     const chars = (a.tokoh_ids || []).map((id) => G.tokoh(p, id)).filter(Boolean);
-    const desc = which === 'awal' ? a.frame_awal : a.frame_akhir;
+    const desc = G.names(p, which === 'awal' ? a.frame_awal : a.frame_akhir);
     if (!clean(desc)) return '';
     return `Single cinematic still frame: ${dot(desc)}
 ${chars.map((t) => G.charLine(t)).join('\n')}
@@ -121,6 +121,50 @@ ${G.styleLine(p)} ${SC.ratioOf(p.brief).en}. ${G.negative(p)}.`.replace(/\n{2,}/
   };
 
   /* ---------- Video: Google Vids ---------- */
+
+  /* Ganti id tokoh/lokasi (C1, L2) di dalam teks bebas dengan namanya. */
+  G.names = (p, text) => String(text == null ? '' : text).replace(/\b([CL])(\d{1,2})\b/g, (m, k, n) => {
+    const x = k === 'C' ? G.tokoh(p, k + n) : G.lokasi(p, k + n);
+    return x && x.nama ? x.nama : m;
+  });
+
+  /* Satu scene Google Vids (dipakai di tab Hasil dan di editor adegan). */
+  G.vidsScene = (p, a) => {
+    const b = p.brief;
+    const N = (t) => G.names(p, t);
+    const lok = G.lokasi(p, a.lokasi_id);
+    const chars = (a.tokoh_ids || []).map((id) => G.tokoh(p, id)).filter(Boolean);
+    const lines = (a.dialog || []).filter((d) => clean(d.teks)).map((d) => `${G.nama(p, d.tokoh_id)}${clean(d.emosi) ? ' (' + clean(d.emosi) + ')' : ''}: "${clean(d.teks)}"`);
+    if (clean(a.narasi)) lines.unshift(`Narator: "${clean(a.narasi)}"`);
+    const cam = join([a.kamera && a.kamera.shot, a.kamera && a.kamera.gerak, a.kamera && a.kamera.sudut], ', ');
+    return {
+      judul: `Scene ${a.no} — ${clean(N(a.tujuan)) || (lok && lok.nama) || ''}`,
+      catatan: 'Visual: buat klip AI di Vids (atau impor klip dari Flow). Naskah: masukkan ke AI voiceover / rekam suara.',
+      teks: `SCENE ${a.no} (${a.durasi_detik || b.durasiKlip} detik)
+
+VISUAL PROMPT (Vids AI video / image):
+${join([G.styleLine(p), lok && 'Setting: ' + dot(lok.deskripsi_visual), chars.map((t) => `${t.nama || t.id}: ${dot(t.kunci_visual)}`).join(' '), 'Action: ' + dot(N(a.aksi)), clean(a.ekspresi) && 'Performance: ' + dot(N(a.ekspresi)), cam && 'Camera: ' + dot(N(cam)), SC.ratioOf(b).en + '.', 'No text on screen.'])}
+
+VOICE-OVER / DIALOG SCRIPT (${SC.langOf(b).label}):
+${lines.join('\n') || '(tanpa dialog — biarkan musik)'}
+
+SUARA: ${chars.map((t) => `${t.nama}: ${G.voiceLine(t) || '-'}`).join(' | ') || '-'}
+MUSIK: ${clean(a.musik) || '-'}   SFX: ${clean(a.sfx) || '-'}
+TRANSISI: ${clean(a.transisi) || 'cut'}`,
+    };
+  };
+
+  /* Semua isi Google Vids satu episode dalam satu teks (sekali salin). */
+  G.vidsAll = (p, ep) => {
+    const items = G.vidsEpisode(p, ep);
+    return `GOOGLE VIDS — EPISODE ${ep.no}: ${clean(ep.judul)}
+Cara pakai: (1) tempel bagian "HELP ME CREATE" di Vids → Help me create. (2) Untuk tiap scene, buat/ganti visual dengan VISUAL PROMPT-nya, lalu masukkan naskah ke AI voiceover.
+
+===== HELP ME CREATE =====
+${items[0].teks}
+
+` + items.slice(1).map((x) => '===== ' + x.teks).join('\n\n');
+  };
   G.vidsEpisode = (p, ep) => {
     const b = p.brief;
     const c = p.cerita;
@@ -135,25 +179,7 @@ End with this cliffhanger: ${clean(ep.hook_akhir)}
 Visual style: ${G.styleLine(p)}
 Make ${(ep.adegan || []).length || b.adeganPerEpisode} scenes, each ${b.durasiKlip} seconds or less, with an emotional voice-over script, subtle background music, and minimal on-screen text.`,
     });
-    (ep.adegan || []).forEach((a) => {
-      const lok = G.lokasi(p, a.lokasi_id);
-      const chars = (a.tokoh_ids || []).map((id) => G.tokoh(p, id)).filter(Boolean);
-      const lines = (a.dialog || []).filter((d) => clean(d.teks)).map((d) => `${G.nama(p, d.tokoh_id)}: "${clean(d.teks)}"`);
-      if (clean(a.narasi)) lines.unshift(`Narator: "${clean(a.narasi)}"`);
-      out.push({
-        judul: `Scene ${a.no} — ${clean(a.tujuan) || (lok && lok.nama) || ''}`,
-        catatan: 'Visual: buat klip AI di Vids (atau impor klip dari Flow). Naskah: masukkan ke AI voiceover / rekam suara.',
-        teks: `VISUAL PROMPT (Vids AI video / image, ${a.durasi_detik || b.durasiKlip}s):
-${G.styleLine(p)} ${lok ? dot(lok.deskripsi_visual) : ''} ${chars.map((t) => dot(t.kunci_visual)).join(' ')} ${dot(a.aksi)} ${dot(join([a.kamera && a.kamera.shot, a.kamera && a.kamera.gerak], ', '))} No text on screen.
-
-VOICE-OVER / DIALOG SCRIPT (${SC.langOf(b).label}):
-${lines.join('\n') || '(tanpa dialog — biarkan musik)'}
-
-SUARA: ${chars.map((t) => `${t.nama}: ${G.voiceLine(t) || '-'}`).join(' | ') || '-'}
-MUSIK: ${clean(a.musik) || '-'}   SFX: ${clean(a.sfx) || '-'}
-TRANSISI: ${clean(a.transisi) || 'cut'}`,
-      });
-    });
+    (ep.adegan || []).forEach((a) => out.push(G.vidsScene(p, a)));
     return out;
   };
 
@@ -169,8 +195,8 @@ TRANSISI: ${clean(a.transisi) || 'cut'}`,
     L.push(`Single ${SIZE[q.ukuran] || ''} comic panel illustration. ${G.styleLine(p)}`);
     if (lok) L.push(`Location: ${dot(lok.deskripsi_visual)}${lok.pencahayaan ? ' Lighting: ' + dot(lok.pencahayaan) : ''}`);
     if (chars.length) { L.push('Characters (identical to their reference sheets):'); chars.forEach((t) => L.push('- ' + G.charLine(t))); }
-    if (q.komposisi) L.push(`Composition: ${dot(q.komposisi)}`);
-    L.push(`Action: ${dot(q.aksi)}`);
+    if (q.komposisi) L.push(`Composition: ${dot(G.names(p, q.komposisi))}`);
+    L.push(`Action: ${dot(G.names(p, q.aksi))}`);
     if (q.ekspresi) L.push(`Expressions: ${dot(q.ekspresi)}`);
     if (q.kamera) L.push(`Camera angle: ${dot(q.kamera)}`);
     const bal = (q.balon || []).filter((x) => clean(x.teks));
