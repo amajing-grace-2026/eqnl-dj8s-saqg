@@ -11,7 +11,8 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
+  // Cache Storage dipakai bersama semua aplikasi di origin ini: hapus hanya cache lama milik sendiri
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^studio-cerita-v\d+$/.test(k) && k !== CACHE_NAME).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 // Utamakan versi terbaru dari jaringan, pakai cache saat offline.
@@ -24,6 +25,6 @@ self.addEventListener('fetch', (e) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)); }
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))),
+      .catch(() => caches.match(e.request, { ignoreSearch: true, cacheName: CACHE_NAME }).then((r) => r || caches.match('./index.html', { cacheName: CACHE_NAME }))),
   );
 });
